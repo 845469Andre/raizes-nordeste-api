@@ -6,6 +6,7 @@ if os.path.exists("./test_raizes.db"):
     os.remove("./test_raizes.db")
 
 from app.main import app
+from app.infrastructure.database import engine
 
 
 def test_fluxo_estoque_e_evolutivo():
@@ -76,5 +77,6 @@ def test_fluxo_estoque_e_evolutivo():
         assert resp_pag_rec.status_code == 422
         assert resp_pag_rec.json()["erro"]["codigo"] == "PAGAMENTO_RECUSADO"
 
+    engine.dispose()
     if os.path.exists("./test_raizes.db"):
         os.remove("./test_raizes.db")
