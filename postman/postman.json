@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Raizes do Nordeste - Backend API (MVP Estoque & Evolutivo)",
-    "description": "Coleção de testes da API FastAPI do projeto Raízes do Nordeste cobrindo autenticação JWT, controle de acesso por perfil (roles), gestão de estoque por unidade, movimentações com auditoria e tratamento padronizado de erros JSON.",
+    "name": "Raizes do Nordeste - Backend API",
+    "description": "Coleção de testes da API FastAPI do projeto Raízes do Nordeste: autenticação JWT, controle de acesso por perfil, estoque por unidade com auditoria, pedidos multicanal (canalPedido), pagamento mock e tratamento padronizado de erros. Execute na ordem das pastas (1 a 6); o T14 usa o pedido criado no T15.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -27,6 +27,11 @@
     },
     {
       "key": "produto_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "pedido_id",
       "value": "1",
       "type": "string"
     }
@@ -545,6 +550,275 @@
             },
             "description": "T11 - Quantidade negativa inválida (esperado: 422 Unprocessable Entity)."
           }
+        },
+        {
+          "name": "Erros/Canal Pedido Invalido 422 (T13)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pedidos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "T13 - canalPedido fora dos valores permitidos deve retornar 422 com codigo DADOS_INVALIDOS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"canalPedido\": \"INVALIDO\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Código de erro é DADOS_INVALIDOS', function () {",
+                  "    pm.expect(pm.response.json().erro.codigo).to.eql('DADOS_INVALIDOS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Pedidos e Pagamento Mock",
+      "item": [
+        {
+          "name": "Pedidos/Criar Pedido TOTEM (T15)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pedidos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "T15 - cria pedido com canalPedido TOTEM e salva o id na variável {{pedido_id}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"canalPedido\": \"TOTEM\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "var j = pm.response.json();",
+                  "pm.test('Pedido tem id e canalPedido TOTEM', function () {",
+                  "    pm.expect(j.id).to.exist;",
+                  "    pm.expect(j.canalPedido).to.eql('TOTEM');",
+                  "});",
+                  "pm.collectionVariables.set('pedido_id', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedidos/Listar Pedidos por Canal (T16)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pedidos?canalPedido=TOTEM",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "canalPedido",
+                  "value": "TOTEM"
+                }
+              ]
+            },
+            "description": "T16 - lista pedidos filtrando por canalPedido=TOTEM."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamentos/Pagamento Mock Aprovado (T17)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pagamentos/mock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pagamentos",
+                "mock"
+              ]
+            },
+            "description": "T17 - simula pagamento aprovado para o pedido criado em T15.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": {{pedido_id}},\n  \"status_pagamento\": \"APROVADO\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Pagamento tem status_pagamento', function () {",
+                  "    pm.expect(pm.response.json().status_pagamento).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamentos/Pagamento Mock Recusado 422 (T14)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pagamentos/mock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pagamentos",
+                "mock"
+              ]
+            },
+            "description": "T14 - pagamento mock recusado deve retornar 422 com codigo PAGAMENTO_RECUSADO. Execute depois de criar um pedido (T15).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": {{pedido_id}},\n  \"status_pagamento\": \"RECUSADO\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Código de erro é PAGAMENTO_RECUSADO', function () {",
+                  "    pm.expect(pm.response.json().erro.codigo).to.eql('PAGAMENTO_RECUSADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
