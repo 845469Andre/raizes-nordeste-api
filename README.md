@@ -1,6 +1,6 @@
 # API de Gestão de Estoque por Unidade — Raízes do Nordeste
 
-Projeto Back-End desenvolvido em **Python 3.12 + FastAPI + SQLAlchemy** (MVP implementado: Controle de Estoque por Unidade). O fluxo evolutivo de `canalPedido` e pagamento mock está documentado como proposta no relatório (PDF) e não faz parte do código.
+Projeto Back-End desenvolvido em **Python 3.12 + FastAPI + SQLAlchemy**. Fluxo crítico: controle de estoque por unidade. Também estão implementados os pedidos multicanal (`canalPedido`) e o pagamento mock. O programa de fidelização está documentado como proposta no relatório (PDF).
 
 ## Como rodar o projeto (Python 3.12)
 
