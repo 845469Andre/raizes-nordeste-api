@@ -1,0 +1,552 @@
+{
+  "info": {
+    "name": "Raizes do Nordeste - Backend API (MVP Estoque & Evolutivo)",
+    "description": "Coleção de testes da API FastAPI do projeto Raízes do Nordeste cobrindo autenticação JWT, controle de acesso por perfil (roles), gestão de estoque por unidade, movimentações com auditoria e tratamento padronizado de erros JSON.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "atendente_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unidade_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "produto_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Auth/Login Gerente (T01)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code é 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set('access_token', jsonData.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"gerente@raizes.com\",\n  \"senha\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "T01 - Autentica usuário com perfil GERENTE e salva automaticamente o token JWT na variável de coleção {{access_token}}."
+          }
+        },
+        {
+          "name": "Auth/Login Atendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code é 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set('atendente_token', jsonData.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"atendente@raizes.com\",\n  \"senha\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Autentica usuário com perfil ATENDENTE e salva o token em {{atendente_token}} para testes de permissão (403)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Produtos",
+      "item": [
+        {
+          "name": "Produtos/Listar Produtos",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/produtos?page=1&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "produtos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Lista produtos cadastrados com paginação."
+          }
+        },
+        {
+          "name": "Produtos/Criar Produto (T04)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Bolo de Macaxeira\",\n  \"unidade_medida\": \"UN\",\n  \"sazonal\": false,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/produtos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "produtos"
+              ]
+            },
+            "description": "T04 - Cadastra produto com token de GERENTE (esperado: 201 Created)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Estoque e Movimentacoes",
+      "item": [
+        {
+          "name": "Estoque/Entrada de Estoque (T06)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"produto_id\": {{produto_id}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 50,\n  \"observacao\": \"Reposicao inicial da unidade\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "description": "T06 - Registra entrada de estoque por GERENTE e atualiza o saldo da unidade (esperado: 201 Created)."
+          }
+        },
+        {
+          "name": "Estoque/Consultar Saldo Unidade (T07)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/unidades/{{unidade_id}}/estoque",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidade_id}}",
+                "estoque"
+              ]
+            },
+            "description": "T07 - Consulta o saldo atual de produtos da unidade (esperado: 200 OK)."
+          }
+        },
+        {
+          "name": "Estoque/Saida Valida (T08)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"produto_id\": {{produto_id}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 5,\n  \"observacao\": \"Consumo turno manha\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "description": "T08 - Registra saída válida com saldo suficiente (esperado: 201 Created)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Auditoria",
+      "item": [
+        {
+          "name": "Auditoria/Historico Movimentacoes (T12)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes?unidade_id={{unidade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ],
+              "query": [
+                {
+                  "key": "unidade_id",
+                  "value": "{{unidade_id}}"
+                }
+              ]
+            },
+            "description": "T12 - Consulta o histórico de movimentações e auditoria da unidade (esperado: 200 OK)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Erros (Cenários Negativos)",
+      "item": [
+        {
+          "name": "Erros/Login Invalido (T02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"gerente@raizes.com\",\n  \"senha\": \"senha_errada\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "T02 - Credenciais inválidas (esperado: 401 + JSON de erro padronizado)."
+          }
+        },
+        {
+          "name": "Erros/Sem Token (T03)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/unidades/{{unidade_id}}/estoque",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidade_id}}",
+                "estoque"
+              ]
+            },
+            "description": "T03 - Acesso sem token JWT (esperado: 401 + JSON de erro padronizado)."
+          }
+        },
+        {
+          "name": "Erros/Perfil Sem Permissao (T05)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{atendente_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tapioca de Queijo Coalho\",\n  \"unidade_medida\": \"UN\",\n  \"sazonal\": false,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/produtos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "produtos"
+              ]
+            },
+            "description": "T05 - Usuário ATENDENTE tentando cadastrar produto (esperado: 403 Forbidden)."
+          }
+        },
+        {
+          "name": "Erros/Saldo Insuficiente 409 (T09)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"produto_id\": {{produto_id}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 9999,\n  \"observacao\": \"Teste de saldo insuficiente\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "description": "T09 - Saída maior que o saldo disponível (esperado: 409 Conflict)."
+          }
+        },
+        {
+          "name": "Erros/Recurso Inexistente 404 (T10)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": 999,\n  \"produto_id\": {{produto_id}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "description": "T10 - Unidade inexistente (esperado: 404 Not Found)."
+          }
+        },
+        {
+          "name": "Erros/Validacao Payload 422 (T11)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidade_id\": {{unidade_id}},\n  \"produto_id\": {{produto_id}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": -10\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/estoque/movimentacoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "description": "T11 - Quantidade negativa inválida (esperado: 422 Unprocessable Entity)."
+          }
+        }
+      ]
+    }
+  ]
+}
