@@ -40,3 +40,10 @@ Projeto Back-End desenvolvido em **Python 3.12 + FastAPI + SQLAlchemy** (MVP imp
 ```bash
 pytest -v
 ```
+
+## Evidências do projeto
+
+* Coleção Postman: pasta `postman/`
+* DER (modelo de dados): pasta `docs/`
+* Swagger: `http://127.0.0.1:8000/docs`
+* As senhas dos usuários iniciais servem apenas para desenvolvimento.
